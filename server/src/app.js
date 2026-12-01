@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const swaggerUi = require("swagger-ui-express");
@@ -18,6 +19,16 @@ app.get("/docs.json", (req, res) => res.json(swaggerSpec));
 app.use("/api/auth", authRoutes);
 app.use("/api/readings", readingRoutes);
 app.use("/api/reports", reportRoutes);
+
+// In production, Express also serves the built React app (client/dist).
+const clientDist = path.join(__dirname, "../../client/dist");
+app.use(express.static(clientDist));
+
+// Send page routes such as /dashboard to React. Unknown /api routes stay 404.
+app.use((req, res, next) => {
+  if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+  res.sendFile(path.join(clientDist, "index.html"), (error) => error && next());
+});
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Route not found." });
